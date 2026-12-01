@@ -161,7 +161,7 @@ export async function gerarContratoSenhorChurrascoPdf(evento: Evento, preparos: 
   // Anexo I
   novaPagina();
   texto("Anexo I – Resumo do evento", x, y - 14, 14, bold);
-  texto("Parte integrante do Contrato de Prestação de Serviços de Buffet · Evento nº " + evento.id, x, y - 30, 9, normal, suave);
+  texto("Parte integrante do Contrato de Prestação de Serviços de Buffet", x, y - 30, 9, normal, suave);
   y -= 46;
   secao("Evento", 45);
   campos(dados.anexo.principais);

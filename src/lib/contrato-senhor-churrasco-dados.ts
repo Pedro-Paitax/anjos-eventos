@@ -326,6 +326,6 @@ export function montarDadosContratoSenhorChurrasco(evento: Evento, preparos: rea
       parcelas,
       pix: pix ? "Pagamento por PIX: " + pix : null,
     },
-    referencia: "Evento nº " + evento.id + " · " + dataCurtaDe(dia) + " · Senhor Churrasco",
+    referencia: dataCurtaDe(dia) + " · Senhor Churrasco",
   };
 }

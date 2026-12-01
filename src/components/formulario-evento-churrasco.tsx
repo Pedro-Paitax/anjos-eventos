@@ -61,6 +61,14 @@ function paraNumero(texto: string): number {
   return texto.trim() === "" || Number.isNaN(valor) ? 0 : valor;
 }
 
+function formatarReal(valor: number): string {
+  return valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function sugestaoDiferente(atual: string, sugerido: number | null): boolean {
+  return sugerido != null && Math.abs(paraNumero(atual) - sugerido) >= 0.005;
+}
+
 export function FormularioEventoChurrasco({
   empresaId,
   valoresIniciais,
@@ -93,6 +101,17 @@ export function FormularioEventoChurrasco({
   // pra não duplicar a lógica em dois lugares (docs/DECISOES.md, decisão do
   // Pedro de 2026-09-08).
   const [valorSugeridoTotal, setValorSugeridoTotal] = useState(0);
+  // Preço salvo ou digitado é do usuário: o recálculo dinâmico só preenche o
+  // campo enquanto ele não foi definido à mão. Antes, ao reabrir o evento, o
+  // recálculo sobrescrevia o preço salvo com o sugerido (bug de 2026-12-01).
+  const [precoPessoaManual, setPrecoPessoaManual] = useState(
+    valoresIniciais?.preco_pessoa != null
+  );
+  const [precoCriancaManual, setPrecoCriancaManual] = useState(
+    valoresIniciais?.preco_crianca_meia != null
+  );
+  const [sugeridoPessoa, setSugeridoPessoa] = useState<number | null>(null);
+  const [sugeridoCrianca, setSugeridoCrianca] = useState<number | null>(null);
   const [valorGarcom, setValorGarcom] = useState(
     valoresIniciais?.valor_garcom?.toString() ?? String(VALOR_GARCOM_PADRAO)
   );
@@ -195,10 +214,14 @@ export function FormularioEventoChurrasco({
           }
           // Preço fixo do Cardápio Modelo prevalece sobre o valor dinâmico —
           // pré-preenchido uma vez em aplicarTemplate, não sobrescrito aqui.
-          if (precoFixoSelecionado == null) {
+          setSugeridoPessoa(resposta.resultado.valor_sugerido_por_pessoa);
+          setSugeridoCrianca(resposta.resultado.valor_sugerido_crianca);
+          if (precoFixoSelecionado == null && !precoPessoaManual) {
             setPrecoPessoa(String(resposta.resultado.valor_sugerido_por_pessoa));
           }
-          setPrecoCriancaMeia(String(resposta.resultado.valor_sugerido_crianca));
+          if (!precoCriancaManual) {
+            setPrecoCriancaMeia(String(resposta.resultado.valor_sugerido_crianca));
+          }
           setValorSugeridoTotal(resposta.resultado.valor_sugerido_total_evento);
           setItensExcluidos(resposta.itensExcluidos);
         })
@@ -218,6 +241,8 @@ export function FormularioEventoChurrasco({
     qtdCriancasAte5,
     qtdCriancas5a10,
     precoFixoSelecionado,
+    precoPessoaManual,
+    precoCriancaManual,
   ]);
 
   const valorSugeridoTotalFormatado = valorSugeridoTotal.toLocaleString("pt-BR", {
@@ -545,7 +570,10 @@ export function FormularioEventoChurrasco({
                 min={0}
                 step="0.01"
                 value={precoPessoa}
-                onChange={(e) => setPrecoPessoa(e.target.value)}
+                onChange={(e) => {
+                  setPrecoPessoa(e.target.value);
+                  setPrecoPessoaManual(true);
+                }}
               />
             )}
           </Campo>
@@ -558,10 +586,35 @@ export function FormularioEventoChurrasco({
                 min={0}
                 step="0.01"
                 value={precoCriancaMeia}
-                onChange={(e) => setPrecoCriancaMeia(e.target.value)}
+                onChange={(e) => {
+                  setPrecoCriancaMeia(e.target.value);
+                  setPrecoCriancaManual(true);
+                }}
               />
             )}
           </Campo>
+
+          {(sugestaoDiferente(precoPessoa, sugeridoPessoa) ||
+            sugestaoDiferente(precoCriancaMeia, sugeridoCrianca)) && (
+            <p className="text-xs text-texto-suave sm:col-span-2">
+              Valor sugerido pelo cardápio:{" "}
+              {sugeridoPessoa != null && <>{formatarReal(sugeridoPessoa)} por pessoa</>}
+              {sugeridoCrianca != null && <> · {formatarReal(sugeridoCrianca)} criança</>}{" "}
+              <button
+                type="button"
+                className="font-medium text-texto underline"
+                onClick={() => {
+                  if (sugeridoPessoa != null) setPrecoPessoa(String(sugeridoPessoa));
+                  if (sugeridoCrianca != null) setPrecoCriancaMeia(String(sugeridoCrianca));
+                  setPrecoPessoaManual(false);
+                  setPrecoCriancaManual(false);
+                  setPrecoFixoSelecionado(null);
+                }}
+              >
+                usar sugerido
+              </button>
+            </p>
+          )}
 
           <Campo rotulo="Valor por garçom (R$)">
             {(p) => (
