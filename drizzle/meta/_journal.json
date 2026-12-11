@@ -120,6 +120,13 @@
       "when": 1795456271203,
       "tag": "0016_checklist_carregamento",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796988617939,
+      "tag": "0017_integracao_api",
+      "breakpoints": true
     }
   ]
 }

@@ -413,6 +413,16 @@ Não há senha. `usuarios` só armazena `id`/`nome`. Login é seleção de nome 
 
 Ao confirmar um orçamento como evento, `itens_evento_confirmados` congela `quantidade_confirmada` e `custo_unitario_snapshot`. Esses valores não devem ser recalculados retroativamente por alterações futuras nos preços.
 
+## API de integração (migração `0017`, NÃO aplicada em produção — 2026-12-11)
+
+Tabelas novas, sem alterar as existentes. Detalhes em `docs/api-integracao/README.md`.
+
+| Tabela | Conteúdo |
+|---|---|
+| `integracao_tokens` | `nome`, `sistema` (ex.: `muse`), `prefixo` (público, único), `hash_segredo` (SHA-256; o token em claro nunca é gravado), `escopos text[]` (CHECK: ao menos 1), `expira_em`, `revogado_em`, `ultimo_uso_em`, `substituido_por` (rotação) |
+| `integracao_idempotencia` | resposta de POST por (`token_id`, `chave`) — UNIQUE; `operacao`, `hash_corpo`, `status_http`, `resposta` (text, nulo enquanto processa). FK `token_id` ON DELETE CASCADE. Limpeza após 30 dias |
+| `integracao_auditoria` | uma linha por requisição: `token_id` (nulo se não autenticou; ON DELETE SET NULL), `metodo`, `rota`, `operation_id`, `status_http`, `ip`, `idempotency_key`, `recurso_tipo`/`recurso_id`, `detalhe jsonb` (corpo dos POST e motivo de recusa), `duracao_ms`. Índices em `criado_em` e `token_id` |
+
 ---
 
 # Regra de segurança

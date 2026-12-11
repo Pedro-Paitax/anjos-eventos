@@ -1515,3 +1515,35 @@ O contrato gerado pelo botão "Gerar Contrato" (commit `561cd0b`) parecia uma re
 - As regras aprovadas estão em `docs/REGRAS_NEGOCIO.md`, seção 21.
 - Mudou em relação ao Word: rescisão (antes, 50% do contrato para o cliente e 50% de multa para o buffet; agora, 50% do sinal até 2 dias antes e devolução integral pelo buffet), sinal (10% → 25%), quebras (R$ 26/22/16 → R$ 28/24/16, como já estava no sistema), tempo de serviço (estava em branco; agora 4 horas, contadas do início do serviço) e a nova cláusula de remarcação.
 - Antes de usar com clientes, vale a revisão de um advogado.
+
+---
+
+## API de integração (Muse) (2026-12-11) — IMPLEMENTADO NO CÓDIGO, migração 0017 NÃO aplicada em produção
+
+Pedido do Pedro: API para o Muse consultar clientes, eventos, agenda, disponibilidade e orçamentos e criar eventos e orçamentos, reaproveitando o ERP. Branch `feat/api-integracao-muse`. Guia, escopos e exemplos em `docs/api-integracao/README.md`; contrato em `docs/api-integracao/openapi.json`.
+
+Decisões do Pedro (2026-12-11):
+- **Clientes:** só leitura, sem tabela nova. `GET /clientes` agrupa `eventos.cliente` e `orcamentos.cliente_nome` pelo nome normalizado. Não existe `POST /clientes`.
+- **Status do evento criado pela API:** o que vier no corpo (`orcado` ou `confirmado`). Para não confirmar por engano, `confirmado` exige o escopo próprio `eventos:confirmar` (separado de `eventos:escrever`) e data livre. Orçamento nasce sempre em `Simulação`; a conversão em evento continua manual.
+- **Disponibilidade:** a data está indisponível quando há evento `confirmado` da mesma empresa no mesmo dia. `orcado` não bloqueia.
+
+Como foi feito:
+- **Sem regra de negócio nova.** O evento usa `montarValoresEvento`, o mesmo núcleo da conversão Orçamento→Evento. O orçamento usa `criarOrcamentoChurrasco`/`criarOrcamentoGenerico`, com as mesmas validações de `src/app/actions/orcamento.ts`.
+- **Tabelas novas** (só `CREATE`): `integracao_tokens` (guarda o hash SHA-256 e os escopos; tem revogação, validade e rotação), `integracao_idempotencia` e `integracao_auditoria`. Nenhuma tabela existente foi alterada.
+- **Segurança:** Bearer com escopos; rate limit por token e por IP (`src/lib/rate-limit.ts`); `Idempotency-Key` obrigatória nos POST; trava de concorrência (advisory lock) na checagem de duplicidade e de disponibilidade.
+- **Exposição:** Cloudflare Tunnel publicando só `/api/integracao/v1/*` (`deploy/cloudflared/config.example.yml`). É a única exceção à regra "acesso só pela Tailscale"; banco e telas continuam privados.
+  - Achado do teste: o Next normaliza `../` e `%2e%2e`, então `/api/integracao/v1/../../login` servia a tela de login (sem senha).
+  - Correção: `src/proxy.ts` devolve 404 para qualquer caminho fora da API quando a requisição chega pela Cloudflare (cabeçalhos `Cf-*` ou `INTEGRACAO_HOST_PUBLICO`). O acesso pela Tailscale não muda.
+- **Conflito herdado, não resolvido aqui:** o motor de preço cobra meia de todas as crianças, mas o contrato diz que até 5 anos não paga (`docs/REGRAS_NEGOCIO.md` §21). A API reproduz o motor atual.
+
+Validação, só no ambiente de teste local (Postgres descartável, porta 5437; nenhum registro real foi tocado):
+- tsc, eslint, suíte completa e build;
+- 32 testes unitários e 25 de integração ponta a ponta (`src/app/api/integracao/v1/integracao.integration.test.ts`): idempotência, duplicidade, disponibilidade, concorrência, conversão humana do orçamento, rotação e auditoria;
+- smoke HTTP real no build de produção.
+
+Pendente com o Pedro:
+1. Domínio na Cloudflare.
+2. Aprovar o SQL da 0017 antes de aplicá-la em produção.
+3. Merge e deploy.
+4. Instalar o `cloudflared` no Oracle.
+5. Criar o token de produção.

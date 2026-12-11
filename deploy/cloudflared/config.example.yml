@@ -1,0 +1,22 @@
+# Cloudflare Tunnel da API de integração (Muse) — MODELO, não é usado sozinho.
+# Copiar para ~/.cloudflared/config.yml no servidor Oracle e trocar os
+# marcadores <...>. Passo a passo: docs/api-integracao/README.md, seção 5.
+#
+# Só a API de integração sai pelo túnel. Banco (5432), telas do ERP,
+# NocoDB e o worker do WhatsApp continuam acessíveis apenas pela Tailscale.
+# Segunda barreira, dentro do app: src/proxy.ts recusa (404) qualquer
+# caminho fora de /api/integracao/v1 que chegue com cabeçalhos da Cloudflare,
+# inclusive tentativas com "../" ou "%2e%2e".
+
+tunnel: <ID-DO-TUNEL>
+credentials-file: /home/opc/.cloudflared/<ID-DO-TUNEL>.json
+
+ingress:
+  - hostname: <HOSTNAME-PUBLICO>            # ex.: api.seudominio.com.br
+    path: ^/api/integracao/v1(/.*)?$
+    service: http://127.0.0.1:3001         # app Next no próprio servidor (PM2)
+    originRequest:
+      connectTimeout: 10s
+      noTLSVerify: false
+  # Todo o resto (outros caminhos e outros hostnames): 404 na borda.
+  - service: http_status:404

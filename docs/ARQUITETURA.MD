@@ -88,6 +88,7 @@ Sem senha. `/login` lista usuários cadastrados; o usuário se identifica clican
 
 - **Páginas** (`src/app/`): agenda (`/agenda`), preparos (`/preparos`), cardápios modelo (`/cardapios-modelo`), simulador público (`/simulador-cardapio`), login.
 - **Server Actions** (`src/app/actions/`): `evento.ts`, `preparo.ts`, `cardapio-modelo.ts`, `precificacao.ts`, `usuario.ts`.
+- **API de integração** (`src/app/api/integracao/v1/`, 2026-12-11): REST com Bearer Token e escopos, para o Muse. É a única parte publicada fora da Tailscale, via Cloudflare Tunnel (HTTPS na borda da Cloudflare); `src/proxy.ts` barra qualquer outro caminho que chegue pelo túnel. Ver `docs/api-integracao/README.md`.
 - **API Routes** (`src/app/api/`): custo de preparo, dimensionamento/margem/simulador de orçamento, revalidação de cache (`/api/revalidate`, protegida por `REVALIDATE_SECRET`) (a antiga rota proxy `/api/nocodb/preparos` foi removida em 2026-10-03).
 
 Ver `docs/REGRAS_NEGOCIO.md` para os contratos e regras de cada motor exposto por essas rotas.

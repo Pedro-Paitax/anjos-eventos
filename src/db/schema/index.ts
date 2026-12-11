@@ -11,3 +11,4 @@ export * from "./prospeccao";
 export * from "./precos";
 export * from "./preparo-variacoes";
 export * from "./itens-carga";
+export * from "./integracao";
