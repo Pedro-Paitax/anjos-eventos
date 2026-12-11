@@ -9,7 +9,7 @@ API REST para sistemas externos consultarem e criarem dados do ERP Anjos Eventos
 ## 1. URL base
 
 ```
-https://<HOSTNAME-PUBLICO>/api/integracao/v1
+https://api.techstartsummit.com.br/api/integracao/v1
 ```
 
 O hostname fixo depende do domínio na Cloudflare (seção 5). Até isso ser configurado, a URL vale só no ambiente de teste local: `http://127.0.0.1:3099/api/integracao/v1`.
@@ -57,7 +57,7 @@ Os escopos de leitura e de escrita são independentes. Um token só de escrita n
 ## 4. Exemplos (dados fictícios)
 
 ```bash
-URL=https://<HOSTNAME-PUBLICO>/api/integracao/v1
+URL=https://api.techstartsummit.com.br/api/integracao/v1
 TOKEN=anj_...            # do cofre do Muse; nunca em código ou log
 
 curl -s "$URL/disponibilidade?data=2027-03-20" -H "Authorization: Bearer $TOKEN"
@@ -116,11 +116,11 @@ Usa só o plano gratuito da Cloudflare: nenhum serviço é contratado. Os passos
    - instale o `cloudflared` pelo repositório oficial da Cloudflare;
    - rode `cloudflared tunnel login` (abre o navegador para o Pedro autorizar);
    - rode `cloudflared tunnel create anjos-integracao`;
-   - rode `cloudflared tunnel route dns anjos-integracao <HOSTNAME-PUBLICO>`.
+   - rode `cloudflared tunnel route dns anjos-integracao api.techstartsummit.com.br`.
 3. Copie `deploy/cloudflared/config.example.yml` para `~/.cloudflared/config.yml` e preencha o id do túnel e o hostname. Só `/api/integracao/v1/*` vai para o app; o resto responde 404 na borda.
 4. No `ecosystem.config.js` do Oracle (fora do Git), acrescente:
-   - `INTEGRACAO_HOST_PUBLICO=<HOSTNAME-PUBLICO>`, a segunda barreira do `src/proxy.ts`;
-   - `INTEGRACAO_URL_PUBLICA=https://<HOSTNAME-PUBLICO>/api/integracao/v1`, a URL que aparece na OpenAPI.
+   - `INTEGRACAO_HOST_PUBLICO=api.techstartsummit.com.br`, a segunda barreira do `src/proxy.ts`;
+   - `INTEGRACAO_URL_PUBLICA=https://api.techstartsummit.com.br/api/integracao/v1`, a URL que aparece na OpenAPI.
 5. Rode `sudo cloudflared service install` para o túnel subir com o servidor.
 6. Ordem de produção:
    1. migração 0017, com o SQL mostrado ao Pedro antes (skill `alterar-banco` §2.6);

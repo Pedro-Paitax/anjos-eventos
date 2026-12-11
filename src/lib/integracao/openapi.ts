@@ -8,7 +8,7 @@ import { DESCRICAO_REGRA_DISPONIBILIDADE } from "./disponibilidade";
  * operationIds são contrato: não renomear sem versão nova da API (/v2).
  * Todos os exemplos são fictícios.
  */
-export const URL_BASE_PADRAO = "https://api.SEU-DOMINIO.com.br/api/integracao/v1";
+export const URL_BASE_PADRAO = "https://api.techstartsummit.com.br/api/integracao/v1";
 
 const ref = (nome: string) => ({ $ref: `#/components/schemas/${nome}` });
 const textoOuNulo = (descricao?: string, extra: Record<string, unknown> = {}) => ({

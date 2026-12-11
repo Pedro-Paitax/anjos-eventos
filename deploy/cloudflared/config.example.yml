@@ -12,7 +12,7 @@ tunnel: <ID-DO-TUNEL>
 credentials-file: /home/opc/.cloudflared/<ID-DO-TUNEL>.json
 
 ingress:
-  - hostname: <HOSTNAME-PUBLICO>            # ex.: api.seudominio.com.br
+  - hostname: api.techstartsummit.com.br
     path: ^/api/integracao/v1(/.*)?$
     service: http://127.0.0.1:3001         # app Next no próprio servidor (PM2)
     originRequest:

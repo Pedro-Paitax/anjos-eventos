@@ -8,7 +8,7 @@
   },
   "servers": [
     {
-      "url": "https://api.SEU-DOMINIO.com.br/api/integracao/v1"
+      "url": "https://api.techstartsummit.com.br/api/integracao/v1"
     }
   ],
   "security": [
