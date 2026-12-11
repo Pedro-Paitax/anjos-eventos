@@ -10,6 +10,8 @@ const NOCODB_URL =
 
 const RENOMEAR_CATEGORIA: Record<string, string> = {
   Guarnições: "Acompanhamentos",
+  // Massas não tem seção própria no cardápio; o contrato já as agrupa com os acompanhamentos.
+  Massas: "Acompanhamentos",
 };
 
 const CATEGORIAS_EXCLUIDAS = new Set(["Molhos"]);
