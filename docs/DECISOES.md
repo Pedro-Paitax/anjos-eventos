@@ -1492,6 +1492,8 @@ Decisões do Pedro em 21/11/2026 (C1 a C24, spec `docs/specs/SPEC_CHECKLIST_CARR
 - As embalagens de compra da 0015 foram aplicadas.
 - Detalhes em `docs/PENDENCIAS_NOTURNAS.md`.
 
+**Checklist completo (2026-12-11, Pedro).** Segundo botão na tela do evento, "Checklist completo (PDF)", ao lado do checklist atual, que não muda. Mesmo PDF e mesmas regras, mais a categoria **Ingredientes** no fim: todos os insumos das fichas do cardápio confirmado que não são tempero, um por linha, em ordem alfabética, com os preparos de origem em cinza (insumo ligado a item fixo não se repete). Sai sem números: pegadores sem a conta "2 x N preparos" e taças sem quantidade. Rota: `/agenda/[id]/checklist-carregamento/pdf?completo=1`. O "Enviar no WhatsApp" continua mandando o checklist normal.
+
 ---
 
 ## Correções na criação e exclusão de eventos (2026-11-24)

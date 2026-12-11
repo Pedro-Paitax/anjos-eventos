@@ -2,7 +2,7 @@ import "server-only";
 import { pool } from "@/lib/db";
 import { obterEvento, type Evento } from "@/lib/eventos";
 import { EMPRESA_SENHOR_CHURRASCO, obterDecisoes } from "@/lib/decisoes-operacionais";
-import { obterDadosCargaEvento } from "@/lib/checklist-carregamento-dados";
+import { obterDadosCargaEvento, obterInsumosFicha } from "@/lib/checklist-carregamento-dados";
 import {
   formatarConvidadosChecklist,
   formatarDataChecklist,
@@ -33,7 +33,8 @@ async function preparosConfirmados(eventoId: number): Promise<PreparoChecklist[]
 
 const vazioParaNull = (s: string | null) => (s && s.trim() ? s.trim() : null);
 
-export async function carregarDocumentoChecklist(eventoId: number): Promise<DocumentoChecklist> {
+/** `completo`: segundo botão — inclui todos os insumos das fichas (Ingredientes) e sai sem números. */
+export async function carregarDocumentoChecklist(eventoId: number, completo = false): Promise<DocumentoChecklist> {
   const evento = await obterEvento(eventoId);
   if (!evento) return { tipo: "nao-encontrado" };
   if (evento.empresa_nome !== EMPRESA_SENHOR_CHURRASCO) return { tipo: "nao-churrasco" };
@@ -43,6 +44,9 @@ export async function carregarDocumentoChecklist(eventoId: number): Promise<Docu
 
   const carga = await obterDadosCargaEvento(preparos.map((p) => p.id));
   if (!carga) return { tipo: "sem-migracao" };
+
+  const insumosFicha = completo ? await obterInsumosFicha(preparos.map((p) => p.id)) : [];
+  if (!insumosFicha) return { tipo: "sem-migracao" };
 
   const decisoes = await obterDecisoes(eventoId);
   const checklist = montarChecklist({
@@ -59,6 +63,8 @@ export async function carregarDocumentoChecklist(eventoId: number): Promise<Docu
       tipoTalher: decisoes.tipo_talher,
     },
     ...carga,
+    completo,
+    insumosFicha,
   });
 
   const geradoEm = new Intl.DateTimeFormat("pt-BR", {
@@ -71,6 +77,7 @@ export async function carregarDocumentoChecklist(eventoId: number): Promise<Docu
     tipo: "ok",
     evento,
     dados: {
+      titulo: completo ? "Checklist completo" : "Checklist de carregamento",
       cliente: evento.cliente,
       tipoEvento: vazioParaNull(evento.tipo_evento),
       data: formatarDataChecklist(evento.data_evento),
@@ -94,8 +101,8 @@ export const MOTIVO_SEM_PDF: Record<Exclude<DocumentoChecklist["tipo"], "ok">, s
   "sem-migracao": "O checklist precisa da migração 0016 do banco, que ainda não foi aplicada.",
 };
 
-export function nomeArquivoChecklist(eventoId: number): string {
-  return `checklist-carregamento-evento-${eventoId}.pdf`;
+export function nomeArquivoChecklist(eventoId: number, completo = false): string {
+  return `checklist-${completo ? "completo" : "carregamento"}-evento-${eventoId}.pdf`;
 }
 
 export function gerarPdfChecklist(dados: DadosChecklistPdf): Promise<Uint8Array> {

@@ -6,6 +6,8 @@ import type { CategoriaChecklist, LinhaChecklist } from "@/lib/checklist-carrega
 // duas colunas. Função pura que devolve os bytes, no padrão de lista-compras-pdf.ts.
 
 export type DadosChecklistPdf = {
+  /** Título do cabeçalho; vazio = "Checklist de carregamento". */
+  titulo?: string;
   cliente: string;
   /** tipo_evento como está no evento; sai em maiúsculas na caixa de destaque. */
   tipoEvento: string | null;
@@ -91,7 +93,7 @@ export async function gerarChecklistPdf(d: DadosChecklistPdf): Promise<Uint8Arra
   let y = H - M;
   pg.drawRectangle({ x: M, y: y - 4, width: 34, height: 4, color: BRASA });
   txt("BUFFET SENHOR CHURRASCO", M, y - 18, fB, 9, CINZA);
-  txt("Checklist de carregamento", M, y - 40, fB, 20);
+  txt(d.titulo || "Checklist de carregamento", M, y - 40, fB, 20);
 
   // Caixa de destaque: chegada da equipe + tipo do evento.
   const bw = 150;
