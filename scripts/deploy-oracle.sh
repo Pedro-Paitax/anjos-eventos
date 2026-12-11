@@ -27,6 +27,7 @@
 # (ambiente ou ~/.anjos/smoke-token) e o mesmo valor no ecosystem.config.js.
 #
 # Uso: scripts/deploy-oracle.sh   |   SMOKE_COMPLETO=1 scripts/deploy-oracle.sh
+#      BUILD_NO_ORACLE=1 scripts/deploy-oracle.sh  -> build no próprio Oracle, sem o ender
 #
 # Não sobe segredos novos, não muda DATA_SOURCE/DATABASE_URL/NOCODB_API_TOKEN
 # — isso já está fixado em ~/anjos-eventos-app/ecosystem.config.js no
@@ -124,6 +125,28 @@ fi
 echo "SMOKE_TOKEN carregado (${#SMOKE_TOKEN} caracteres)."
 fi
 
+if [ "${BUILD_NO_ORACLE:-0}" = "1" ]; then
+# Alternativa ao ender (DNS dele fora, ou ender desligado): esta máquina manda o
+# `git archive` do commit direto para o Oracle, que faz o build e deixa o pacote
+# pronto em ~/anjos-standalone-new.tgz. Não precisa de GitHub em nenhum dos lados.
+# O build roda num diretório separado; o app em produção só é tocado no passo 3.
+ORACLE_BUILD_DIR='$HOME/.deploy-anjos-eventos'
+log "1/5 — Build isolado no Oracle (git archive desta máquina, npm ci, npm run build)"
+git archive "$COMMIT" | ssh "${SSH_OPTS[@]}" "$ORACLE_HOST" "rm -rf $ORACLE_BUILD_DIR && mkdir -p $ORACLE_BUILD_DIR && tar -x -C $ORACLE_BUILD_DIR"
+ssh "${SSH_OPTS[@]}" "$ORACLE_HOST" bash -s <<EOF
+set -euo pipefail
+cd $ORACLE_BUILD_DIR
+npm ci --legacy-peer-deps
+npm run build
+cp -r public .next/standalone/public
+mkdir -p .next/standalone/.next
+cp -r .next/static .next/standalone/.next/static
+cd .next/standalone
+tar czf ~/anjos-standalone-new.tgz .
+cd ~ && rm -rf $ORACLE_BUILD_DIR
+EOF
+log "2/5 — Transferência dispensada (o pacote já está no Oracle)"
+else
 log "1/5 — Build isolado no $ENDER_HOST (git archive HEAD, npm ci, npm run build)"
 ssh "${SSH_OPTS[@]}" "$ENDER_HOST" bash -s <<EOF
 set -euo pipefail
@@ -148,6 +171,8 @@ trap 'rm -rf "$LOCAL_TMP"' EXIT
 scp "${SSH_OPTS[@]}" "$ENDER_HOST:/tmp/anjos-standalone.tgz" "$LOCAL_TMP/anjos-standalone.tgz"
 scp "${SSH_OPTS[@]}" "$LOCAL_TMP/anjos-standalone.tgz" "$ORACLE_HOST:~/anjos-standalone-new.tgz"
 ssh "${SSH_OPTS[@]}" "$ENDER_HOST" "rm -f /tmp/anjos-standalone.tgz"
+
+fi
 
 log "3/5 — Backup do bundle atual no Oracle (rollback) + extração do novo"
 BACKUP_NOME="anjos-eventos-app-backup-$(date +%Y%m%d-%H%M%S).tgz"
