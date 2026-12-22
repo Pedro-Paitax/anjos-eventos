@@ -6,6 +6,7 @@ import { useSyncExternalStore, type ReactNode } from "react";
 import { trocarUsuario } from "@/app/actions/usuario";
 import { Botao } from "@/components/botao";
 import { IndicadorWhatsapp } from "@/components/indicador-whatsapp";
+import { instalar, usePodeInstalar } from "@/components/pwa/instalacao";
 
 // Links fixos, visíveis de qualquer tela (exceto /login). Novos itens
 // globais entram aqui. `prefixos` marca o item como ativo nas telas filhas;
@@ -122,9 +123,19 @@ function TrocarUsuario({ curto = false }: { curto?: boolean }) {
   );
 }
 
+/** Chrome do Android e do computador. No iPhone não existe: lá vale a instrução de components/pwa. */
+function BotaoInstalar() {
+  return (
+    <Botao variante="link" tamanho="sm" className="whitespace-nowrap" onClick={() => void instalar()}>
+      Instalar app
+    </Botao>
+  );
+}
+
 export function Shell({ nomeUsuario, children }: { nomeUsuario?: string; children: ReactNode }) {
   const pathname = usePathname();
   const railVisivel = useRailVisivel();
+  const podeInstalar = usePodeInstalar();
   if (pathname === "/login") return <>{children}</>;
   const miolo = telaComMiolo(pathname);
 
@@ -132,13 +143,13 @@ export function Shell({ nomeUsuario, children }: { nomeUsuario?: string; childre
     <>
       <a
         href="#conteudo"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded-controle focus:bg-texto focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-fundo focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-foco"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-[calc(0.5rem+env(safe-area-inset-top))] focus:z-[100] focus:rounded-controle focus:bg-texto focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-fundo focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-foco"
       >
         Ir para o conteúdo
       </a>
-      <div className="flex flex-1 flex-col rail:grid rail:grid-cols-[248px_minmax(0,1fr)] print:block">
+      <div className="flex flex-1 flex-col rail:grid rail:grid-cols-[calc(248px+env(safe-area-inset-left))_minmax(0,1fr)] print:block">
         {/* Menu lateral (>= 900 px). Hidden no celular: fora do foco e do leitor de tela. */}
-        <aside className="sticky top-0 hidden h-dvh font-texto flex-col gap-7 border-r border-borda bg-gradient-to-b from-menu to-fundo px-3.5 py-5 rail:flex print:hidden">
+        <aside className="sticky top-[env(safe-area-inset-top)] hidden h-[calc(100dvh-env(safe-area-inset-top))] font-texto flex-col gap-7 border-r border-borda bg-gradient-to-b from-menu to-fundo pb-5 pl-[max(0.875rem,env(safe-area-inset-left))] pr-3.5 pt-5 rail:flex print:hidden">
           <Marca />
           <nav aria-label="Navegação principal" className="flex flex-col gap-1">
             {links.map((link) => {
@@ -161,6 +172,7 @@ export function Shell({ nomeUsuario, children }: { nomeUsuario?: string; childre
             })}
           </nav>
           <div className="mt-auto flex flex-col gap-2">
+            {podeInstalar && <BotaoInstalar />}
             {railVisivel === true && <IndicadorWhatsapp comTexto />}
             <div className="flex flex-col gap-0.5 rounded-linha border border-borda bg-superficie p-3">
               {nomeUsuario && (
@@ -186,6 +198,12 @@ export function Shell({ nomeUsuario, children }: { nomeUsuario?: string; childre
             {railVisivel === false && <IndicadorWhatsapp />}
           </div>
         </header>
+        {/* Linha própria: o topo já é justo em 360 px. */}
+        {podeInstalar && (
+          <div className="flex justify-center border-b border-borda bg-fundo font-texto rail:hidden print:hidden">
+            <BotaoInstalar />
+          </div>
+        )}
 
         {/* Destino do skip link. A fonte do conteúdo NÃO é do shell (a Ficha depende do Archivo do body). */}
         {/* A base livra a barra de abas (64 px + área segura). */}

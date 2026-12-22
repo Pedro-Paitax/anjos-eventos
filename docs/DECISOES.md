@@ -1515,3 +1515,16 @@ O contrato gerado pelo botão "Gerar Contrato" (commit `561cd0b`) parecia uma re
 - As regras aprovadas estão em `docs/REGRAS_NEGOCIO.md`, seção 21.
 - Mudou em relação ao Word: rescisão (antes, 50% do contrato para o cliente e 50% de multa para o buffet; agora, 50% do sinal até 2 dias antes e devolução integral pelo buffet), sinal (10% → 25%), quebras (R$ 26/22/16 → R$ 28/24/16, como já estava no sistema), tempo de serviço (estava em branco; agora 4 horas, contadas do início do serviço) e a nova cláusula de remarcação.
 - Antes de usar com clientes, vale a revisão de um advogado.
+
+---
+
+## PWA instalável (2026-12-22)
+
+Branch `feat/pwa`. Uso principal: Chrome do iPhone; também Safari do iPhone e Chrome do Android. Só funciona por HTTPS (ou `localhost`).
+
+- **Service worker:** Serwist na variante do Turbopack (`src/app/sw.ts`, servido em `/serwist/sw.js`). Desligado em `next dev`.
+- **Nenhuma página fica em cache.** O HTML traz agenda, contratos e orçamentos; dado ausente é melhor que desatualizado. Só entram no cache `/_next/static`, `/icons` e a página `/offline`. Não usar o `defaultCache` do Serwist, que guarda páginas e API.
+- **Atualização só no clique** em "Atualizar"; `reloadOnOnline` e `cacheOnNavigation` do Serwist ficam desligados.
+- **Ícones:** `npm run icons` a partir de `public/brand/logo-senhor-churrasco.svg`. O retângulo preto de fundo do SVG dá lugar ao bordô `#702B2C`; o traço não muda. No maskable a logo fica em 65% da largura, para caber no recorte circular do Android.
+- **`NEXT_PUBLIC_APP_URL`** é gravada no build. No deploy pelo `ender` ainda não é passada (domínio a definir).
+- **Deploy:** `scripts/deploy-oracle.sh` passou a copiar o conteúdo de `public/`. O standalone já traz essa pasta, e a cópia antiga criava `public/public` (ícones com 404).

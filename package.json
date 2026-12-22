@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest",
-    "deploy:oracle": "bash scripts/deploy-oracle.sh"
+    "deploy:oracle": "bash scripts/deploy-oracle.sh",
+    "icons": "node scripts/generate-icons.mjs"
   },
   "dependencies": {
     "@radix-ui/react-select": "2.3.8",
+    "@serwist/turbopack": "9.6.0",
     "drizzle-orm": "^0.45.2",
     "next": "16.3.4",
     "pdf-lib": "1.17.1",
@@ -19,6 +21,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",
+    "serwist": "9.6.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -28,8 +31,10 @@
     "@types/react": "19.2.18",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.10",
+    "esbuild": "0.28.2",
     "eslint": "^9",
     "eslint-config-next": "16.3.4",
+    "sharp": "0.35.6",
     "tailwindcss": "^4",
     "typescript": "5.9.3",
     "vite": "^8.2.2",

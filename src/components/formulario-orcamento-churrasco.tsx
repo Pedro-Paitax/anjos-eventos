@@ -209,7 +209,7 @@ export function FormularioOrcamentoChurrasco({
 
   return (
     <div className="grid gap-5 rail:grid-cols-[200px_minmax(0,1fr)] rail:gap-7">
-      <nav aria-label="Seções do formulário" className="sticky top-6 hidden flex-col gap-0.5 self-start rail:flex">
+      <nav aria-label="Seções do formulário" className="sticky top-[calc(1.5rem+env(safe-area-inset-top))] hidden flex-col gap-0.5 self-start rail:flex">
         {SECOES.map((secao) => (
           <a
             key={secao.id}
