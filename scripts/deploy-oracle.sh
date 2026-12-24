@@ -134,7 +134,9 @@ git archive $COMMIT | tar -x -C $ENDER_BUILD_DIR
 cd $ENDER_BUILD_DIR
 npm ci --legacy-peer-deps
 npm run build
-cp -r public .next/standalone/public
+# O standalone já traz public/ (arquivos rastreados pelo Next): copiar o CONTEÚDO, senão vira public/public.
+mkdir -p .next/standalone/public
+cp -r public/. .next/standalone/public/
 mkdir -p .next/standalone/.next
 cp -r .next/static .next/standalone/.next/static
 rm -f /tmp/anjos-standalone.tgz
