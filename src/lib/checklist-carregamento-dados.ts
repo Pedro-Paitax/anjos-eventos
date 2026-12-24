@@ -100,7 +100,26 @@ export async function obterDadosCargaEvento(preparoIds: number[]): Promise<Dados
   }
 }
 
-export type ItemMarcavel = { id: number; nome: string; categoria: string };
+/**
+ * Checklist completo: insumos das fichas do cardápio que não são tempero (os temperos já saem em
+ * Temperos). null = migração pendente (eh_tempero ausente).
+ */
+export async function obterInsumosFicha(preparoIds: number[]): Promise<TemperoFicha[] | null> {
+  try {
+    const { rows } = await pool.query<{ preparo_id: number; insumo_id: number; nome: string }>(
+      `SELECT DISTINCT c.preparo_id, i.id AS insumo_id, i.nome
+         FROM composicao c JOIN insumos i ON i.id = c.insumo_id
+        WHERE NOT i.eh_tempero AND c.preparo_id = ANY($1::int[])`,
+      [preparoIds],
+    );
+    return rows.map((r) => ({ preparoId: r.preparo_id, insumoId: r.insumo_id, nome: r.nome }));
+  } catch (erro) {
+    if (migracaoPendente(erro)) return null;
+    throw erro;
+  }
+}
+
+export type ItemMarcavel ={ id: number; nome: string; categoria: string };
 export type ItensCargaFicha = {
   itens: ItemMarcavel[];
   marcados: number[];

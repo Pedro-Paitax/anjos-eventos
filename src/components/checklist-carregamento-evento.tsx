@@ -14,7 +14,7 @@ type Props = {
   qtdNumerosFamilia: number;
 };
 
-/** Botões "Emitir checklist (PDF)" e "Enviar no WhatsApp" da tela do evento (Senhor Churrasco). */
+/** Botões "Emitir checklist (PDF)", "Checklist completo (PDF)" e "Enviar no WhatsApp" da tela do evento (Senhor Churrasco). */
 export function ChecklistCarregamentoEvento({ eventoId, bloqueio, qtdNumerosFamilia }: Props) {
   const [aberto, setAberto] = useState(false);
   const [enviando, setEnviando] = useState(false);
@@ -55,6 +55,21 @@ export function ChecklistCarregamentoEvento({ eventoId, bloqueio, qtdNumerosFami
             className={botaoClasse("secundario")}
           >
             Emitir checklist (PDF)
+          </a>
+        )}
+        {bloqueio ? (
+          <Botao variante="secundario" disabled title={bloqueio}>
+            Checklist completo (PDF)
+          </Botao>
+        ) : (
+          <a
+            href={`/agenda/${eventoId}/checklist-carregamento/pdf?completo=1`}
+            target="_blank"
+            rel="noopener"
+            className={botaoClasse("secundario")}
+            title="Inclui todos os ingredientes das fichas do cardápio, sem quantidades"
+          >
+            Checklist completo (PDF)
           </a>
         )}
         <Botao

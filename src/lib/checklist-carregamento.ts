@@ -61,6 +61,13 @@ export type EntradaChecklist = {
   itensCarga: ItemCargaCadastro[];
   marcacoes: MarcacaoFicha[];
   temperosFicha: TemperoFicha[];
+  /**
+   * Checklist completo (segundo botão): todos os insumos das fichas do cardápio entram em
+   * "Ingredientes" (menos os temperos, que já saem em Temperos) e nenhuma linha leva número.
+   */
+  completo?: boolean;
+  /** Insumos não-tempero das fichas do cardápio. Só usado com `completo`. */
+  insumosFicha?: TemperoFicha[];
 };
 
 /** `aDefinir`: decisão operacional não preenchida (sai sem quadrado, em cinza). */
@@ -87,8 +94,9 @@ const comparaNome = (a: string, b: string) => a.localeCompare(b, "pt-BR");
 const porOrdem = (a: ItemCargaCadastro, b: ItemCargaCadastro) => a.ordem - b.ordem || comparaNome(a.nome, b.nome);
 const plural = (n: number, um: string, varios: string) => (n === 1 ? um : varios);
 
-function linhaFixa(item: ItemCargaCadastro, totalPreparos: number): LinhaChecklist {
+function linhaFixa(item: ItemCargaCadastro, totalPreparos: number, completo: boolean): LinhaChecklist {
   if (item.regra === "dois_por_preparo") {
+    if (completo) return { texto: item.nome };
     return {
       texto: `${item.nome} (${totalPreparos * 2})`,
       nota: `2 x ${totalPreparos} ${plural(totalPreparos, "preparo", "preparos")}`,
@@ -139,7 +147,7 @@ function categoriaDoCadastro(titulo: string, e: EntradaChecklist, casamento: boo
   const itens: LinhaChecklist[] = [];
   const sub: SubgrupoChecklist[] = [];
   for (const f of fixos) {
-    const linha = linhaFixa(f, e.preparos.length);
+    const linha = linhaFixa(f, e.preparos.length, !!e.completo);
     if (f.subgrupo == null) {
       itens.push(linha);
       continue;
@@ -165,12 +173,12 @@ const ROTULO_COPO_TACA: Record<string, string> = { Copo: "Copos", Taça: "Taças
 
 const preenchido = (v: string | null | undefined): v is string => !!v && v.trim() !== "";
 const aDefinir = (): LinhaChecklist => ({ texto: TEXTO_A_DEFINIR, aDefinir: true });
-const comQuantidade = (texto: string, q: number | null): LinhaChecklist =>
-  q != null ? { texto, nota: `${q} un.` } : { texto };
 
 /** Pratos, Talheres dos convidados e Taças e copos (C16): decisão vazia sai como "a definir". */
-function categoriaDasDecisoes(titulo: string, d: DecisoesChecklist | null): CategoriaChecklist {
+function categoriaDasDecisoes(titulo: string, d: DecisoesChecklist | null, completo: boolean): CategoriaChecklist {
   const itens: LinhaChecklist[] = [];
+  const comQuantidade = (texto: string, q: number | null): LinhaChecklist =>
+    q != null && !completo ? { texto, nota: `${q} un.` } : { texto };
   if (titulo === "Pratos") {
     const modelo = d?.modeloPrato;
     itens.push(preenchido(modelo) ? { texto: ROTULO_PRATO[modelo] ?? `Pratos: ${modelo}` } : aDefinir());
@@ -206,15 +214,49 @@ function categoriaComida(preparos: PreparoChecklist[]): CategoriaChecklist {
   return { titulo: "Comida", itens: [], sub };
 }
 
+export const CATEGORIA_INGREDIENTES = "Ingredientes";
+
+/**
+ * Ingredientes (checklist completo): cada insumo das fichas do cardápio uma vez, em ordem
+ * alfabética, com os preparos de origem em cinza. Insumo já coberto por item fixo não se repete.
+ */
+function categoriaIngredientes(e: EntradaChecklist): CategoriaChecklist {
+  const nomesPreparo = new Map(e.preparos.map((p) => [p.id, p.nome]));
+  const ordemPreparo = new Map(e.preparos.map((p, i) => [p.id, i]));
+  const cobertos = new Set(e.itensCarga.filter((i) => i.insumoId != null).map((i) => i.insumoId!));
+  const porInsumo = new Map<number, { nome: string; preparos: Set<number> }>();
+  for (const t of e.insumosFicha ?? []) {
+    if (!nomesPreparo.has(t.preparoId) || cobertos.has(t.insumoId)) continue;
+    if (!porInsumo.has(t.insumoId)) porInsumo.set(t.insumoId, { nome: t.nome, preparos: new Set() });
+    porInsumo.get(t.insumoId)!.preparos.add(t.preparoId);
+  }
+  const itens = [...porInsumo.values()]
+    .sort((a, b) => comparaNome(a.nome, b.nome))
+    .map((t) => ({
+      texto: t.nome,
+      nota: [...t.preparos]
+        .sort((a, b) => (ordemPreparo.get(a) ?? 0) - (ordemPreparo.get(b) ?? 0))
+        .map((id) => nomesPreparo.get(id)!)
+        .join(", "),
+    }));
+  return { titulo: CATEGORIA_INGREDIENTES, itens, sub: [] };
+}
+
 export function montarChecklist(e: EntradaChecklist): Checklist {
   const casamento = ehCasamento(e.tipoEvento);
+  const completo = !!e.completo;
   const categorias: CategoriaChecklist[] = [];
-  for (const titulo of ORDEM_CATEGORIAS_CHECKLIST) {
+  const ordem: readonly string[] = completo
+    ? [...ORDEM_CATEGORIAS_CHECKLIST, CATEGORIA_INGREDIENTES]
+    : ORDEM_CATEGORIAS_CHECKLIST;
+  for (const titulo of ordem) {
     let c: CategoriaChecklist;
     if (titulo === "Pratos" || titulo === "Talheres dos convidados" || titulo === "Taças e copos") {
-      c = categoriaDasDecisoes(titulo, e.decisoes);
+      c = categoriaDasDecisoes(titulo, e.decisoes, completo);
     } else if (titulo === "Comida") {
       c = categoriaComida(e.preparos);
+    } else if (titulo === CATEGORIA_INGREDIENTES) {
+      c = categoriaIngredientes(e);
     } else {
       c = categoriaDoCadastro(titulo, e, casamento);
     }

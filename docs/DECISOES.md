@@ -1492,6 +1492,8 @@ Decisões do Pedro em 21/11/2026 (C1 a C24, spec `docs/specs/SPEC_CHECKLIST_CARR
 - As embalagens de compra da 0015 foram aplicadas.
 - Detalhes em `docs/PENDENCIAS_NOTURNAS.md`.
 
+**Checklist completo (2026-12-11, Pedro).** Segundo botão na tela do evento, "Checklist completo (PDF)", ao lado do checklist atual, que não muda. Mesmo PDF e mesmas regras, mais a categoria **Ingredientes** no fim: todos os insumos das fichas do cardápio confirmado que não são tempero, um por linha, em ordem alfabética, com os preparos de origem em cinza (insumo ligado a item fixo não se repete). Sai sem números: pegadores sem a conta "2 x N preparos" e taças sem quantidade. Rota: `/agenda/[id]/checklist-carregamento/pdf?completo=1`. O "Enviar no WhatsApp" continua mandando o checklist normal.
+
 ---
 
 ## Correções na criação e exclusão de eventos (2026-11-24)
@@ -1527,3 +1529,24 @@ O contrato gerado pelo botão "Gerar Contrato" (commit `561cd0b`) parecia uma re
 - **Número resolvido por `onWhatsApp`** antes de cada envio (cache de 1 h); número sem WhatsApp dá 422. A troca PN → LID é feita pelo próprio Baileys 7.
 - **A sessão da v6 não serve na v7:** novo QR. Backup da sessão antes da troca: `~/baileys_auth-backup-20261125-v6.tgz` (modo 600) no Oracle.
 - **Não usa mais `fetchLatestBaileysVersion`:** a versão do WhatsApp Web é a embutida na biblioteca (a documentação do Baileys desaconselha buscar a mais recente a cada conexão).
+
+## PWA instalável (2026-12-22)
+
+Branch `feat/pwa`. Uso principal: Chrome do iPhone; também Safari do iPhone e Chrome do Android. Só funciona por HTTPS (ou `localhost`).
+
+- **Service worker:** Serwist na variante do Turbopack (`src/app/sw.ts`, servido em `/serwist/sw.js`). Desligado em `next dev`.
+- **Nenhuma página fica em cache.** O HTML traz agenda, contratos e orçamentos; dado ausente é melhor que desatualizado. Só entram no cache `/_next/static`, `/icons` e a página `/offline`. Não usar o `defaultCache` do Serwist, que guarda páginas e API.
+- **Atualização só no clique** em "Atualizar"; `reloadOnOnline` e `cacheOnNavigation` do Serwist ficam desligados.
+- **Ícones:** `npm run icons` a partir de `public/brand/logo-senhor-churrasco.svg`. O retângulo preto de fundo do SVG dá lugar ao bordô `#702B2C`; o traço não muda. No maskable a logo fica em 65% da largura, para caber no recorte circular do Android.
+- **`NEXT_PUBLIC_APP_URL`** é gravada no build. No deploy pelo `ender` ainda não é passada (domínio a definir).
+- **Deploy:** `scripts/deploy-oracle.sh` passou a copiar o conteúdo de `public/`. O standalone já traz essa pasta, e a cópia antiga criava `public/public` (ícones com 404).
+
+## Deploy do PWA no Oracle e HTTPS na tailnet (2026-12-24)
+
+- **Deploy feito sem o `ender`** (fora do ar): `BUILD_NO_ORACLE=1 bash scripts/deploy-oracle.sh`, a partir do commit `97fcbd8` (`fix/deploy-sem-ender`, PR #22 = master + PWA), num git worktree `../anjos-deploy` (não mexe nas alterações não commitadas da pasta principal). O `.env` com a `DATABASE_URL` de produção foi copiado para o worktree.
+- **Sem migração de banco.** Contagens iguais antes e depois (eventos=6, orcamentos=7, itens_evento_confirmados=51).
+- **Rollback:** backup do bundle em `~/anjos-eventos-app-backup-20261224-120108.tgz` no Oracle; dump do banco em `backups-anjos-eventos/pre-deploy/pre-deploy-97fcbd8-20261224-115835.dump` (nesta máquina).
+- **Verificado em `:3001`:** `/login`, `/icons/icon-192.png`, `/serwist/sw.js` e `/manifest.webmanifest` = 200. O script fez só a checagem mínima (sem `SMOKE_COMPLETO=1`).
+- **HTTPS (aprovado pelo Pedro):** `sudo tailscale serve --bg --https=8444 http://127.0.0.1:3001`, em `https://oracle.lemur-tilapia.ts.net:8444`, **só na tailnet** (sem funnel). Sem `sudo` o comando é negado (o usuário `opc` não é operator do Tailscale; isso não foi alterado). As portas 443 (→5984) e 8443 (→18760) já eram usadas por outros serviços e não foram tocadas. É o que permite instalar o PWA e registrar o service worker no celular.
+- **Desligar:** `sudo tailscale serve --https=8444 off`.
+- **Pendente:** `NEXT_PUBLIC_APP_URL` continua sem ser passada no build (domínio ainda a definir).

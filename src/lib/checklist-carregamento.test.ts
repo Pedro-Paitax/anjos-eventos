@@ -238,6 +238,40 @@ describe("montarChecklist", () => {
   });
 });
 
+describe("montarChecklist completo", () => {
+  const INSUMOS = [
+    { preparoId: 3, insumoId: 7, nome: "Maionese" },
+    { preparoId: 3, insumoId: 8, nome: "Batata" },
+    { preparoId: 5, insumoId: 9, nome: "Pão francês" },
+    { preparoId: 3, insumoId: 42, nome: "Sal grosso" }, // coberto pelo tempero fixo (insumoId 42)
+    { preparoId: 99, insumoId: 10, nome: "Fora do cardápio" },
+  ];
+
+  it("lista cada ingrediente das fichas uma vez, em ordem alfabética, com a origem", () => {
+    const ingredientes = categoria(
+      montarChecklist(entrada({ completo: true, insumosFicha: [...INSUMOS, { preparoId: 5, insumoId: 8, nome: "Batata" }] })).categorias,
+      "Ingredientes",
+    );
+    expect(ingredientes?.itens).toEqual([
+      { texto: "Batata", nota: "Maionese Tradicional, Pão de Alho" },
+      { texto: "Maionese", nota: "Maionese Tradicional" },
+      { texto: "Pão francês", nota: "Pão de Alho" },
+    ]);
+  });
+
+  it("sai sem números: pegadores sem a conta e taças sem quantidade", () => {
+    const cs = montarChecklist(entrada({ completo: true, insumosFicha: INSUMOS })).categorias;
+    expect(categoria(cs, "Talheres de serviço")?.itens[0]).toEqual({ texto: "Pegadores / colheres" });
+    expect(categoria(cs, "Taças e copos")?.itens).toContainEqual({ texto: "Taças de champanhe" });
+  });
+
+  it("o checklist normal continua igual, sem Ingredientes", () => {
+    const cs = montarChecklist(entrada({ insumosFicha: INSUMOS })).categorias;
+    expect(categoria(cs, "Ingredientes")).toBeUndefined();
+    expect(categoria(cs, "Taças e copos")?.itens).toContainEqual({ texto: "Taças de champanhe", nota: "80 un." });
+  });
+});
+
 describe("cabeçalho", () => {
   it("convidados com adultos e crianças somadas", () => {
     expect(formatarConvidadosChecklist(80, 4, 2)).toBe("80 adultos · 6 crianças");

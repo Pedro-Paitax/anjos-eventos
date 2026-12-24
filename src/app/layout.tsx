@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { AvisosPwa } from "@/components/pwa/avisos-pwa";
 import { Shell } from "@/components/shell";
+import { COR_PWA, urlBase } from "@/lib/pwa";
 import { obterUsuarioAtual } from "@/lib/usuario-atual";
 
 // Fontes locais (src/app/fonts/): o build não depende de rede. Fraunces e Archivo
@@ -39,12 +41,18 @@ const instrument = localFont({
 });
 
 // viewport-fit=cover: sem isso o env(safe-area-inset-*) da barra de abas vale sempre 0.
-export const viewport: Viewport = { viewportFit: "cover" };
+export const viewport: Viewport = { viewportFit: "cover", themeColor: COR_PWA };
 
 export const metadata: Metadata = {
+  metadataBase: urlBase(process.env.NEXT_PUBLIC_APP_URL),
   title: { default: "Anjos Eventos", template: "%s · Anjos Eventos" },
   description:
     "Central de Eventos — Buffet Senhor Churrasco, Anjos Cerimonial, Em Plena Natureza",
+  // black-translucent: o app ocupa a tela toda; a faixa bordô do <body> fica atrás da barra de status.
+  appleWebApp: { capable: true, title: "Anjos", statusBarStyle: "black-translucent" },
+  // O Next só emite `mobile-web-app-capable`; iPhones mais antigos leem o nome com `apple-`.
+  other: { "apple-mobile-web-app-capable": "yes" },
+  icons: { apple: { url: "/icons/apple-touch-icon.png", sizes: "180x180" } },
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
@@ -55,8 +63,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang="pt-BR"
       className={`${fraunces.variable} ${archivo.variable} ${bricolage.variable} ${instrument.variable} h-full`}
     >
-      <body className="flex min-h-full flex-col bg-fundo text-texto antialiased">
+      <body className="flex min-h-full flex-col bg-fundo pt-[env(safe-area-inset-top)] text-texto antialiased print:pt-0">
+        {/* Atrás do relógio do iPhone no app instalado; no navegador a altura é 0. */}
+        <div
+          aria-hidden="true"
+          className="fixed inset-x-0 top-0 z-(--z-shell) h-[env(safe-area-inset-top)] print:hidden"
+          style={{ backgroundColor: COR_PWA }}
+        />
         <Shell nomeUsuario={usuario?.nome}>{children}</Shell>
+        <AvisosPwa />
       </body>
     </html>
   );
