@@ -45,7 +45,7 @@ log() { printf '\n\033[1;36m==> %s\033[0m\n' "$1"; }
 
 IP_ORACLE_DB="100.121.229.81"
 DIR_BACKUP_DEPLOY="${BACKUP_DIR_LOCAL:-$HOME/backups-anjos-eventos}/pre-deploy"
-DATABASE_URL="$(grep -E '^DATABASE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'\r")"
+DATABASE_URL="$(grep -E '^DATABASE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'\r" || true)"
 
 # Contagem somente leitura (nenhum INSERT/UPDATE/DELETE). Uma linha por chamada.
 contagem_banco() {
@@ -138,7 +138,8 @@ set -euo pipefail
 cd $ORACLE_BUILD_DIR
 npm ci --legacy-peer-deps
 npm run build
-cp -r public .next/standalone/public
+mkdir -p .next/standalone/public
+cp -r public/. .next/standalone/public/
 mkdir -p .next/standalone/.next
 cp -r .next/static .next/standalone/.next/static
 cd .next/standalone
