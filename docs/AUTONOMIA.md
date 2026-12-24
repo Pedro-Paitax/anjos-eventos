@@ -68,6 +68,10 @@ igualá-los.
    localhost e IP Tailscale e sai com erro. O Claude Code informa o que fez.
    Migrações aditivas não são revertidas (o app anterior as ignora).
 5. `SOMENTE_PROTECAO=1 scripts/deploy-oracle.sh` roda só dump + contagens.
+5b. `BUILD_NO_ORACLE=1 scripts/deploy-oracle.sh` faz o build no próprio Oracle, sem o
+   `ender` (para quando o DNS do ender cai ou ele está desligado): esta máquina manda o
+   `git archive` do commit por ssh, o Oracle roda `npm ci` + `npm run build` num
+   diretório separado e o resto (backup, extração, PM2, checagem, rollback) é igual.
 6. `SMOKE_COMPLETO=1 scripts/deploy-oracle.sh` (opcional): carrega o token antes
    do build e troca a checagem padrão pelo smoke completo (APIs 401 sem sessão e
    valor de referência com token, `/login`, páginas protegidas sem conteúdo, rotas

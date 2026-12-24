@@ -1528,3 +1528,13 @@ Branch `feat/pwa`. Uso principal: Chrome do iPhone; também Safari do iPhone e C
 - **Ícones:** `npm run icons` a partir de `public/brand/logo-senhor-churrasco.svg`. O retângulo preto de fundo do SVG dá lugar ao bordô `#702B2C`; o traço não muda. No maskable a logo fica em 65% da largura, para caber no recorte circular do Android.
 - **`NEXT_PUBLIC_APP_URL`** é gravada no build. No deploy pelo `ender` ainda não é passada (domínio a definir).
 - **Deploy:** `scripts/deploy-oracle.sh` passou a copiar o conteúdo de `public/`. O standalone já traz essa pasta, e a cópia antiga criava `public/public` (ícones com 404).
+
+## Deploy do PWA no Oracle e HTTPS na tailnet (2026-12-24)
+
+- **Deploy feito sem o `ender`** (fora do ar): `BUILD_NO_ORACLE=1 bash scripts/deploy-oracle.sh`, a partir do commit `97fcbd8` (`fix/deploy-sem-ender`, PR #22 = master + PWA), num git worktree `../anjos-deploy` (não mexe nas alterações não commitadas da pasta principal). O `.env` com a `DATABASE_URL` de produção foi copiado para o worktree.
+- **Sem migração de banco.** Contagens iguais antes e depois (eventos=6, orcamentos=7, itens_evento_confirmados=51).
+- **Rollback:** backup do bundle em `~/anjos-eventos-app-backup-20261224-120108.tgz` no Oracle; dump do banco em `backups-anjos-eventos/pre-deploy/pre-deploy-97fcbd8-20261224-115835.dump` (nesta máquina).
+- **Verificado em `:3001`:** `/login`, `/icons/icon-192.png`, `/serwist/sw.js` e `/manifest.webmanifest` = 200. O script fez só a checagem mínima (sem `SMOKE_COMPLETO=1`).
+- **HTTPS (aprovado pelo Pedro):** `sudo tailscale serve --bg --https=8444 http://127.0.0.1:3001`, em `https://oracle.lemur-tilapia.ts.net:8444`, **só na tailnet** (sem funnel). Sem `sudo` o comando é negado (o usuário `opc` não é operator do Tailscale; isso não foi alterado). As portas 443 (→5984) e 8443 (→18760) já eram usadas por outros serviços e não foram tocadas. É o que permite instalar o PWA e registrar o service worker no celular.
+- **Desligar:** `sudo tailscale serve --https=8444 off`.
+- **Pendente:** `NEXT_PUBLIC_APP_URL` continua sem ser passada no build (domínio ainda a definir).
